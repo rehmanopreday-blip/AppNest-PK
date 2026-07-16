@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AppNest PK — Download Apps & Games</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    base: { 900:'#060A13', 800:'#0B1120', 700:'#111B2E', 600:'#182540', 500:'#1E3050' },
+                    surface: { DEFAULT:'#15202E', light:'#1C2D42', hover:'#243A55' },
+                    accent: { DEFAULT:'#10B981', light:'#34D399', dark:'#059669', glow:'rgba(16,185,129,0.15)' },
+                    gold: { DEFAULT:'#FBBF24', dark:'#D97706' },
+                    danger: { DEFAULT:'#EF4444', dark:'#DC2626' },
+                    txt: { DEFAULT:'#F1F5F9', muted:'#94A3B8', dim:'#64748B' },
+                    bdr: '#1E293B'
+                },
+                fontFamily: { display:['Outfit','sans-serif'], body:['DM Sans','sans-serif'] }
+            }
+        }
+    }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #060A13; color: #F1F5F9; margin: 0; min-height: 100vh; overflow-x: hidden; }
+        h1,h2,h3,h4,h5,h6 { font-family: 'Outfit', sans-serif; }
+
+        /* Ambient background glow */
+        .bg-ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+        .bg-ambient::before, .bg-ambient::after {
+            content: ''; position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.3;
+            animation: floatBlob 22s ease-in-out infinite alternate;
+        }
+        .bg-ambient::before { width: 550px; height: 550px; background: radial-gradient(circle, rgba(16,185,129,0.28), transparent 70%); top: -180px; left: -80px; }
+        .bg-ambient::after { width: 450px; height: 450px; background: radial-gradient(circle, rgba(251,191,36,0.18), transparent 70%); bottom: -120px; right: -80px; animation-delay: -11s; animation-direction: alternate-reverse; }
+        @keyframes floatBlob {
+            0% { transform: translate(0,0) scale(1); }
+            33% { transform: translate(70px,35px) scale(1.08); }
+            66% { transform: translate(-35px,70px) scale(0.95); }
+            100% { transform: translate(50px,-25px) scale(1.04); }
+        }
+
+        /* Page enter */
+        .page-enter { animation: pageIn 0.32s ease-out forwards; }
+        @keyframes pageIn { from { opacity:0; transform: translateY(14px); } to { opacity:1; transform: translateY(0); } }
+
+        /* Card stagger */
+        .card-stagger { opacity: 0; animation: cardIn 0.38s ease-out forwards; }
+        @keyframes cardIn { from { opacity:0; transform: translateY(18px) scale(0.97); } to { opacity:1; transform: translateY(0) scale(1); } }
+
+        /* Toast */
+        .toast-in { animation: toastSlide 0.32s ease-out forwards; }
+        .toast-out { animation: toastFade 0.28s ease-in forwards; }
+        @keyframes toastSlide { from { opacity:0; transform: translateX(100px); } to { opacity:1; transform: translateX(0); } }
+        @keyframes toastFade { from { opacity:1; } to { opacity:0; transform: translateX(80px); } }
+
+        /* Modal */
+        .modal-content { animation: modalPop 0.28s ease-out forwards; }
+        @keyframes modalPop { from { opacity:0; transform: scale(0.93) translateY(16px); } to { opacity:1; transform: scale(1) translateY(0); } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #0B1120; }
+        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        /* Screenshot horizontal scroll */
+        .ss-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+        .ss-scroll > * { scroll-snap-align: start; flex-shrink: 0; }
+        .ss-scroll::-webkit-scrollbar { height: 4px; }
+
+        /* Button press micro-interaction */
+        .btn-press { transition: transform 0.1s ease, box-shadow 0.15s ease; }
+        .btn-press:active { transform: scale(0.96); }
+
+        /* Gradient text */
+        .gradient-text { background: linear-gradient(135deg, #10B981, #34D399, #FBBF24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+        /* Search bar glow ring */
+        .search-glow { box-shadow: 0 0 0 1px rgba(16,185,129,0.25), 0 0 28px rgba(16,185,129,0.08); transition: box-shadow 0.3s ease; }
+        .search-glow:focus-within { box-shadow: 0 0 0 2px #10B981, 0 0 36px rgba(16,185,129,0.18); }
+
+        /* Nav glassmorphism */
+        .nav-blur { backdrop-filter: blur(16px) saturate(180%); -webkit-backdrop-filter: blur(16px) saturate(180%); }
+
+        /* Admin sidebar active tab */
+        .sidebar-active { background: rgba(16,185,129,0.12); color: #34D399 !important; border-right: 3px solid #10B981; }
+
+        /* Pulsing online dot */
+        .pulse-dot { width:8px; height:8px; border-radius:50%; background:#10B981; animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:0.5; transform:scale(1.3); } }
+
+        /* Hide scrollbar for tab row */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Admin-glow button in navbar */
+        .admin-nav-btn { background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(251,191,36,0.08)); border: 1px solid rgba(16,185,129,0.25); }
+        .admin-nav-btn:hover { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(251,191,36,0.12)); border-color: rgba(16,185,129,0.45); }
+
+        /* Dynamic row entrance */
+        .row-enter { animation: rowSlide 0.25s ease-out forwards; }
+        @keyframes rowSlide { from { opacity:0; transform: translateY(-8px); } to { opacity:1; transform: translateY(0); } }
+
+        /* Admin login shield icon pulse */
+        .shield-pulse { animation: shieldPulse 3s ease-in-out infinite; }
+        @keyframes shieldPulse { 0%,100%{ filter: drop-shadow(0 0 8px rgba(16,185,129,0.3)); } 50%{ filter: drop-shadow(0 0 20px rgba(16,185,129,0.6)); } }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-ambient" aria-hidden="true"></div>
+    <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-3 pointer-events-none" aria-live="polite"></div>
+    <div id="modal-root" class="hidden"></div>
+    <div id="app-root" class="relative z-10 min-h-screen flex flex-col"></div>
+
+<script>
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2,9);
+const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+const formatDate = d => new Date(d).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' });
+const truncate = (s, n) => s.length > n ? s.slice(0, n) + '...' : s;
+
+/* ============================================================
+   DATA STORE — localStorage persistence (simulates MongoDB)
+   ============================================================ */
+const Store = {
+    _get(k, def) { try { return JSON.parse(localStorage.getItem(k)) || def; } catch { return def; } },
+    _set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+    getApps()       { return this._get('appnest_apps', []); },
+    saveApps(a)     { this._set('appnest_apps', a); },
+    getApp(id)      { return this.getApps().find(a => a.id === id) || null; },
+    getUsers()      { return this._get('appnest_users', []); },
+    saveUsers(u)    { this._set('appnest_users', u); },
+    getUser()       { return this._get('appnest_session', null); },
+    setUser(u)      { this._set('appnest_session', u); },
+    clearUser()     { localStorage.removeItem('appnest_session'); },
+    /* Auto-seed the admin account on first visit */
+    seedAdmin() {
+        const users = this.getUsers();
+        if (!users.some(u => u.role === 'admin')) {
+            users.push({
+                id: uid(), name: 'Admin', email: 'rahmanzeb',
+                password: '@1234', role: 'admin',
+                createdAt: new Date().toISOString()
+            });
+            this.saveUsers(users);
+        }
+    }
+};
+
+/* ============================================================
+   TOAST NOTIFICATION SYSTEM
+   ============================================================ */
+const Toast = {
+    show(msg, type = 'info', duration = 3500) {
+        const container = $('#toast-container');
+        const palette = {
+            success: 'border-accent bg-accent/10 text-accent-light',
+            error:   'border-danger bg-danger/10 text-red-300',
+            info:    'border-sky-400 bg-sky-400/10 text-sky-300',
+            warning: 'border-gold bg-gold/10 text-yellow-300'
+        };
+        const icons = { success:'fa-circle-check', error:'fa-circle-xmark', info:'fa-circle-info', warning:'fa-triangle-exclamation' };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-xl border ${palette[type]} backdrop-blur-md shadow-2xl toast-in max-w-sm`;
+        el.innerHTML = `<i class="fa-solid ${icons[type]} text-lg"></i><span class="text-sm font-medium">${esc(msg)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => { el.classList.replace('toast-in','toast-out'); setTimeout(() => el.remove(), 300); }, duration);
+    }
+};
+
+/* ============================================================
+   MODAL SYSTEM
+   ============================================================ */
+const Modal = {
+    open(html) {
+        const root = $('#modal-root');
+        root.className = 'fixed inset-0 z-[9998] flex items-center justify-center p-4';
+        root.style.background = 'rgba(0,0,0,0.6)';
+        root.style.backdropFilter = 'blur(4px)';
+        root.innerHTML = `
+            <div class="absolute inset-0" onclick="Modal.close()"></div>
+            <div class="modal-content relative bg-surface border border-bdr rounded-2xl shadow-2xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6">${html}</div>`;
+        root.classList.remove('hidden');
+    },
+    close() { const r = $('#modal-root'); r.classList.add('hidden'); r.innerHTML = ''; r.style.background = ''; r.style.backdropFilter = ''; }
+};
+
+/* ============================================================
+   AUTHENTICATION MODULE
+   ============================================================ */
+const Auth = {
+    /* Regular user login */
+    login(email, password) {
+        const users = Store.getUsers();
+        const user = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+        if (!user) return { ok: false, msg: 'Invalid email/username or password.' };
+        const session = { id: user.id, name: user.name, email: user.email, role: user.role };
+        Store.setUser(session);
+        return { ok: true, user: session };
+    },
+    /* Admin-only login via the secret route */
+    adminLogin(email, password) {
+        if (email !== 'rahmanzeb' || password !== '@1234') {
+            return { ok: false, msg: 'Unauthorized. Admin credentials are required to access this panel.' };
+        }
+        const users = Store.getUsers();
+        const admin = users.find(u => u.role === 'admin');
+        const session = { id: admin.id, name: admin.name, email: admin.email, role: 'admin' };
+        Store.setUser(session);
+        return { ok: true, user: session };
+    },
+    /* Regular user signup */
+    signup(name, email, password) {
+        if (!name.trim() || !email.trim() || !password.trim()) return { ok: false, msg: 'All fields are required.' };
+        if (password.length < 6) return { ok: false, msg: 'Password must be at least 6 characters.' };
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, msg: 'Please enter a valid email address.' };
+        const users = Store.getUsers();
+        if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) return { ok: false, msg: 'An account with this email already exists.' };
+        const newUser = { id: uid(), name: name.trim(), email: email.trim().toLowerCase(), password, role: 'user', createdAt: new Date().toISOString() };
+        users.push(newUser);
+        Store.saveUsers(users);
+        const session = { id: newUser.id, name: newUser.name, email: newUser.email, role: newUser.role };
+        Store.setUser(session);
+        return { ok: true, user: session };
+    },
+    /* Simulated Google OAuth for demo */
+    googleSim() {
+        const fakeEmail = 'user' + Math.floor(Math.random() * 9000 + 1000) + '@gmail.com';
+        let user = Store.getUsers().find(u => u.email === fakeEmail);
+        if (!user) {
+            user = { id: uid(), name: 'Google User', email: fakeEmail, password: 'google_oauth', role: 'user', createdAt: new Date().toISOString() };
+            const users = Store.getUsers(); users.push(user); Store.saveUsers(users);
+        }
+        const session = { id: user.id, name: user.name, email: user.email, role: user.role };
+        Store.setUser(session);
+        return session;
+    },
+    logout() { Store.clearUser(); },
+    user() { return Store.getUser(); },
+    /* Returns true ONLY if the logged-in user's email is exactly "rahmanzeb" */
+    isAdmin() { const u = this.user(); return u && u.email === 'rahmanzeb' && u.role === 'admin'; },
+    isLoggedIn() { return !!this.user(); }
+};
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+const Router = {
+    routes: {},
+    register(path, handler) { this.routes[path] = handler; },
+    navigate(path) { window.location.hash = path; },
+    resolve() {
+        const hash = window.location.hash.slice(1) || '/';
+        if (this.routes[hash]) return { handler: this.routes[hash], params: {} };
+        for (const [pattern, handler] of Object.entries(this.routes)) {
+            const regex = new RegExp('^' + pattern.replace(/:[^/]+/g, '([^/]+)') + '$');
+            const match = hash.match(regex);
+            if (match) {
+                const names = (pattern.match(/:[^/]+/g) || []).map(p => p.slice(1));
+                const params = {}; names.forEach((n, i) => params[n] = match[i + 1]);
+                return { handler, params };
+            }
+        }
+        return { handler: this.routes['/404'], params: {} };
+    },
+    init() {
+        window.addEventListener('hashchange', () => App.render());
+        if (!window.location.hash) window.location.hash = '/';
+    }
+};
+
+/* ============================================================
+   REUSABLE COMPONENTS
+   ============================================================ */
+const Comp = {
+
+    /* ---------- NAVBAR — auto-detects admin and shows panel button ---------- */
+    navbar() {
+        const u = Auth.user();
+        const isAdmin = Auth.isAdmin();
+
+        return `
+        <header class="sticky top-0 z-50 nav-blur bg-base-900/80 border-b border-bdr">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <!-- Logo -->
+                <a href="#/" class="flex items-center gap-2.5 flex-shrink-0 group" aria-label="Home">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center shadow-lg shadow-accent/20 group-hover:shadow-accent/40 transition-shadow">
+                        <i class="fa-solid fa-cube text-white text-sm"></i>
+                    </div>
+                    <span class="font-display font-bold text-lg text-txt hidden sm:block">App<span class="text-accent">Nest</span> <span class="text-txt-dim font-normal text-sm">PK</span></span>
+                </a>
+
+                <!-- Desktop search -->
+                <div class="flex-1 max-w-md hidden md:block">
+                    <form onsubmit="event.preventDefault(); const q=this.querySelector('input').value.trim(); if(q) Router.navigate('/search?q='+encodeURIComponent(q));" class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-txt-dim text-sm"></i>
+                        <input type="text" placeholder="Search apps & games..." class="w-full h-10 pl-10 pr-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" aria-label="Search">
+                    </form>
+                </div>
+
+                <!-- Right side -->
+                <nav class="flex items-center gap-2">
+                    ${u ? `
+                        <!-- ADMIN PANEL BUTTON — only visible when email is "rahmanzeb" -->
+                        ${isAdmin ? `
+                        <a href="#/admin" class="admin-nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-accent flex items-center gap-2 transition-all btn-press">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span class="hidden sm:inline">Admin Panel</span>
+                        </a>` : ''}
+
+                        <!-- User avatar dropdown -->
+                        <div class="relative group">
+                            <button class="h-9 w-9 rounded-full bg-surface border border-bdr flex items-center justify-center text-sm font-bold text-accent hover:border-accent/50 transition-colors" aria-label="User menu">
+                                ${esc(u.name.charAt(0).toUpperCase())}
+                            </button>
+                            <div class="absolute right-0 top-full mt-2 w-56 bg-surface border border-bdr rounded-xl shadow-2xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                                <div class="px-4 py-2.5 border-b border-bdr mb-1">
+                                    <p class="text-sm font-semibold text-txt">${esc(u.name)}</p>
+                                    <p class="text-xs text-txt-dim">${esc(u.email)}</p>
+                                    <span class="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${isAdmin ? 'bg-accent/15 text-accent' : 'bg-sky-500/15 text-sky-400'}">${u.role}</span>
+                                </div>
+                                ${isAdmin ? `<a href="#/admin" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-sm text-accent hover:bg-accent/10 transition-colors"><i class="fa-solid fa-gauge-high w-4"></i>Open Admin Panel</a>` : ''}
+                                <button onclick="Auth.logout(); Router.navigate('/'); Toast.show('Logged out successfully','success');" class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors flex items-center gap-2.5"><i class="fa-solid fa-right-from-bracket w-4"></i>Logout</button>
+                            </div>
+                        </div>
+                    ` : `
+                        <a href="#/login" class="px-4 py-2 rounded-lg text-sm font-medium text-txt-muted hover:text-txt hover:bg-surface transition-colors">Login</a>
+                        <a href="#/signup" class="px-4 py-2 rounded-lg text-sm font-semibold bg-accent hover:bg-accent-dark text-white transition-colors btn-press">Sign Up</a>
+                    `}
+                    <!-- Mobile search toggle -->
+                    <button onclick="toggleMobileSearch()" class="md:hidden h-9 w-9 rounded-lg bg-surface border border-bdr flex items-center justify-center text-txt-dim hover:text-txt transition-colors" aria-label="Search">
+                        <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                    </button>
+                </nav>
+            </div>
+            <!-- Mobile search bar (hidden by default) -->
+            <div id="mobile-search" class="hidden md:hidden px-4 pb-3">
+                <form onsubmit="event.preventDefault(); const q=this.querySelector('input').value.trim(); if(q) Router.navigate('/search?q='+encodeURIComponent(q)); toggleMobileSearch();" class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-txt-dim text-sm"></i>
+                    <input type="text" placeholder="Search apps & games..." class="w-full h-10 pl-10 pr-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" aria-label="Search">
+                </form>
+            </div>
+        </header>`;
+    },
+
+    /* ---------- FOOTER ---------- */
+    footer() {
+        return `
+        <footer class="mt-auto border-t border-bdr bg-base-900/60">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+                    <div class="sm:col-span-2 lg:col-span-1">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center"><i class="fa-solid fa-cube text-white text-sm"></i></div>
+                            <span class="font-display font-bold text-lg text-txt">App<span class="text-accent">Nest</span> <span class="text-txt-dim font-normal text-sm">PK</span></span>
+                        </div>
+                        <p class="text-sm text-txt-muted leading-relaxed">Your trusted source for downloading premium mobile apps and games with multiple quality options.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-display font-semibold text-txt mb-4">Quick Links</h4>
+                        <ul class="space-y-2.5">
+                            <li><a href="#/" class="text-sm text-txt-muted hover:text-accent transition-colors">Home</a></li>
+                            <li><a href="#/contact" class="text-sm text-txt-muted hover:text-accent transition-colors">Contact Us</a></li>
+                            <li><a href="#/login" class="text-sm text-txt-muted hover:text-accent transition-colors">Login</a></li>
+                            <li><a href="#/signup" class="text-sm text-txt-muted hover:text-accent transition-colors">Sign Up</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-display font-semibold text-txt mb-4">Categories</h4>
+                        <ul class="space-y-2.5">
+                            <li><a href="#/" onclick="setTimeout(()=>applyFilter('app'),100)" class="text-sm text-txt-muted hover:text-accent transition-colors">Apps</a></li>
+                            <li><a href="#/" onclick="setTimeout(()=>applyFilter('game'),100)" class="text-sm text-txt-muted hover:text-accent transition-colors">Games</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-display font-semibold text-txt mb-4">Contact Info</h4>
+                        <ul class="space-y-3">
+                            <li class="flex items-start gap-3">
+                                <i class="fa-solid fa-envelope text-accent mt-0.5 text-sm"></i>
+                                <a href="mailto:rehmanopreday@gmail.com" class="text-sm text-txt-muted hover:text-accent transition-colors break-all">rehmanopreday@gmail.com</a>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa-solid fa-phone text-accent mt-0.5 text-sm"></i>
+                                <a href="tel:03088039681" class="text-sm text-txt-muted hover:text-accent transition-colors">03088039681</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-10 pt-6 border-t border-bdr flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <p class="text-xs text-txt-dim">&copy; ${new Date().getFullYear()} AppNest PK. All rights reserved.</p>
+                    <p class="text-xs text-txt-dim">Built with precision and care.</p>
+                </div>
+            </div>
+        </footer>`;
+    },
+
+    /* ---------- APP / GAME CARD ---------- */
+    appCard(app, delay = 0) {
+        const badge = app.category === 'game'
+            ? '<span class="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-400 text-[11px] font-bold uppercase tracking-wide">Game</span>'
+            : '<span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 text-[11px] font-bold uppercase tracking-wide">App</span>';
+        const topSize = app.downloads.length ? app.downloads[0].fileSize : 'N/A';
+        return `
+        <a href="#/app/${app.id}" class="card-stagger block group" style="animation-delay:${delay}ms">
+            <div class="bg-surface border border-bdr rounded-2xl p-4 hover:border-accent/30 hover:bg-surface-light transition-all duration-300 h-full flex flex-col">
+                <div class="flex items-start gap-3.5 mb-3">
+                    <img src="${esc(app.iconUrl || 'https://picsum.photos/seed/' + app.id + '/120/120.jpg')}" alt="${esc(app.name)}" class="w-16 h-16 rounded-2xl object-cover bg-base-700 border border-bdr flex-shrink-0 group-hover:shadow-lg group-hover:shadow-accent/10 transition-shadow" onerror="this.src='https://picsum.photos/seed/${app.id}/120/120.jpg'">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 mb-1 flex-wrap">${badge}${app.featured ? '<span class="px-2 py-0.5 rounded-md bg-gold/15 text-gold text-[11px] font-bold uppercase tracking-wide"><i class="fa-solid fa-star mr-0.5"></i>Featured</span>' : ''}</div>
+                        <h3 class="font-display font-semibold text-txt text-sm leading-snug truncate">${esc(app.name)}</h3>
+                        <p class="text-xs text-txt-dim mt-0.5">${esc(app.developer || 'Unknown Developer')}</p>
+                    </div>
+                </div>
+                <p class="text-xs text-txt-muted leading-relaxed flex-1 line-clamp-2 mb-3">${esc(truncate(app.description, 100))}</p>
+                <div class="flex items-center justify-between pt-2 border-t border-bdr">
+                    <span class="text-[11px] text-txt-dim"><i class="fa-solid fa-download mr-1"></i>${app.downloads.length} option${app.downloads.length !== 1 ? 's' : ''}</span>
+                    <span class="text-[11px] text-txt-dim">${topSize}</span>
+                </div>
+            </div>
+        </a>`;
+    },
+
+    /* ---------- EMPTY STATE ---------- */
+    emptyState(icon, title, desc) {
+        return `
+        <div class="flex flex-col items-center justify-center py-20 px-4 text-center">
+            <div class="w-20 h-20 rounded-3xl bg-surface border border-bdr flex items-center justify-center mb-6">
+                <i class="fa-solid ${icon} text-3xl text-txt-dim"></i>
+            </div>
+            <h3 class="font-display font-bold text-xl text-txt mb-2">${title}</h3>
+            <p class="text-sm text-txt-muted max-w-md">${desc}</p>
+        </div>`;
+    }
+};
+
+/* Mobile search toggle */
+function toggleMobileSearch() {
+    const el = $('#mobile-search');
+    if (el) { el.classList.toggle('hidden'); if (!el.classList.contains('hidden')) el.querySelector('input').focus(); }
+}
+/* Homepage category filter helper */
+function filterCat(cat) { const btn = document.querySelector(`[data-cat="${cat}"]`); if (btn) btn.click(); }
+
+/* ============================================================
+   PAGES
+   ============================================================ */
+const Pages = {
+
+    /* ==================== HOME ==================== */
+    home() {
+        const apps = Store.getApps();
+        const featured = apps.filter(a => a.featured);
+        const latest = [...apps].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        const gameCount = apps.filter(a => a.category === 'game').length;
+        const appCount = apps.filter(a => a.category === 'app').length;
+
+        return `
+        <main class="page-enter flex-1">
+            <section class="relative overflow-hidden">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12 text-center">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 border border-accent/20 text-accent text-xs font-semibold mb-6">
+                        <div class="pulse-dot"></div>
+                        ${apps.length} Apps & Games Available
+                    </div>
+                    <h1 class="font-display font-black text-4xl sm:text-5xl lg:text-6xl text-txt leading-tight mb-4">
+                        Discover Amazing<br><span class="gradient-text">Apps & Games</span>
+                    </h1>
+                    <p class="text-txt-muted text-base sm:text-lg max-w-xl mx-auto mb-8">Download premium mobile apps and games with multiple quality and version options.</p>
+                    <form onsubmit="event.preventDefault(); const q=this.querySelector('input').value.trim(); if(q) Router.navigate('/search?q='+encodeURIComponent(q));" class="max-w-lg mx-auto relative search-glow rounded-2xl">
+                        <i class="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-txt-dim"></i>
+                        <input type="text" placeholder="What are you looking for?" class="w-full h-14 pl-14 pr-32 rounded-2xl bg-surface border border-bdr text-txt placeholder:text-txt-dim focus:outline-none text-base" aria-label="Search">
+                        <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 h-10 px-6 rounded-xl bg-accent hover:bg-accent-dark text-white text-sm font-semibold transition-colors btn-press">Search</button>
+                    </form>
+                    <div class="flex items-center justify-center gap-6 mt-6 text-sm text-txt-dim">
+                        <span><i class="fa-solid fa-gamepad mr-1.5 text-purple-400"></i>${gameCount} Games</span>
+                        <span class="w-1 h-1 rounded-full bg-bdr"></span>
+                        <span><i class="fa-solid fa-mobile-screen mr-1.5 text-cyan-400"></i>${appCount} Apps</span>
+                    </div>
+                </div>
+            </section>
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
+                ${apps.length === 0 ? Comp.emptyState('fa-box-open', 'No Apps Yet', 'The platform is fresh and ready. Check back soon as new apps and games are added.') : `
+                <div class="flex items-center gap-2 mb-8 overflow-x-auto hide-scroll pb-1">
+                    <button data-cat="all" onclick="applyFilter('all')" class="cat-btn px-5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-accent text-white">All</button>
+                    <button data-cat="app" onclick="applyFilter('app')" class="cat-btn px-5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-surface border border-bdr text-txt-muted hover:text-txt">Apps</button>
+                    <button data-cat="game" onclick="applyFilter('game')" class="cat-btn px-5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-surface border border-bdr text-txt-muted hover:text-txt">Games</button>
+                </div>
+                ${featured.length ? `
+                <div class="mb-12">
+                    <div class="flex items-center gap-3 mb-5"><i class="fa-solid fa-fire text-gold text-lg"></i><h2 class="font-display font-bold text-xl text-txt">Featured</h2></div>
+                    <div id="featured-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${featured.map((a, i) => Comp.appCard(a, i * 80)).join('')}</div>
+                </div>` : ''}
+                <div>
+                    <div class="flex items-center gap-3 mb-5"><i class="fa-solid fa-clock-rotate-left text-accent text-lg"></i><h2 class="font-display font-bold text-xl text-txt">Latest Uploads</h2></div>
+                    <div id="apps-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">${latest.map((a, i) => Comp.appCard(a, i * 60)).join('')}</div>
+                </div>`}
+            </section>
+        </main>`;
+    },
+
+    /* ==================== APP DETAIL ==================== */
+    appDetail(id) {
+        const app = Store.getApp(id);
+        if (!app) return Pages.notFound();
+        const badge = app.category === 'game'
+            ? '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-500/15 text-purple-400 text-xs font-bold uppercase tracking-wide"><i class="fa-solid fa-gamepad"></i>Game</span>'
+            : '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/15 text-cyan-400 text-xs font-bold uppercase tracking-wide"><i class="fa-solid fa-mobile-screen"></i>App</span>';
+        return `
+        <main class="page-enter flex-1">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+                <a href="#/" class="inline-flex items-center gap-2 text-sm text-txt-muted hover:text-accent transition-colors mb-6"><i class="fa-solid fa-arrow-left"></i> Back to Home</a>
+                <div class="bg-surface border border-bdr rounded-2xl p-6 sm:p-8 mb-6">
+                    <div class="flex flex-col sm:flex-row items-start gap-5">
+                        <img src="${esc(app.iconUrl || 'https://picsum.photos/seed/' + app.id + '/160/160.jpg')}" alt="${esc(app.name)}" class="w-24 h-24 rounded-3xl object-cover bg-base-700 border border-bdr flex-shrink-0" onerror="this.src='https://picsum.photos/seed/${app.id}/160/160.jpg'">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-3 flex-wrap mb-2">${badge}${app.featured ? '<span class="px-2.5 py-1 rounded-lg bg-gold/15 text-gold text-xs font-bold uppercase"><i class="fa-solid fa-star mr-1"></i>Featured</span>' : ''}</div>
+                            <h1 class="font-display font-bold text-2xl sm:text-3xl text-txt mb-1">${esc(app.name)}</h1>
+                            <p class="text-sm text-txt-muted mb-3">${esc(app.developer || 'Unknown Developer')}</p>
+                            <div class="flex flex-wrap items-center gap-4 text-xs text-txt-dim">
+                                <span><i class="fa-regular fa-calendar mr-1.5"></i>${formatDate(app.createdAt)}</span>
+                                <span><i class="fa-solid fa-download mr-1.5"></i>${app.downloads.length} download option${app.downloads.length !== 1 ? 's' : ''}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-surface border border-bdr rounded-2xl p-6 sm:p-8 mb-6">
+                    <h2 class="font-display font-semibold text-lg text-txt mb-3"><i class="fa-solid fa-align-left mr-2 text-accent"></i>Description</h2>
+                    <p class="text-sm text-txt-muted leading-relaxed whitespace-pre-line">${esc(app.description || 'No description provided.')}</p>
+                </div>
+                ${app.screenshots && app.screenshots.length ? `
+                <div class="bg-surface border border-bdr rounded-2xl p-6 sm:p-8 mb-6">
+                    <h2 class="font-display font-semibold text-lg text-txt mb-4"><i class="fa-solid fa-images mr-2 text-accent"></i>Screenshots</h2>
+                    <div class="ss-scroll">${app.screenshots.map(s => `<img src="${esc(s)}" alt="Screenshot" class="w-64 h-[400px] sm:h-[450px] object-cover rounded-xl border border-bdr" onerror="this.style.display='none'">`).join('')}</div>
+                </div>` : ''}
+                <div class="bg-surface border border-bdr rounded-2xl p-6 sm:p-8">
+                    <h2 class="font-display font-semibold text-lg text-txt mb-4"><i class="fa-solid fa-download mr-2 text-accent"></i>Download Options</h2>
+                    ${app.downloads.length === 0 ? '<p class="text-sm text-txt-dim">No download options available yet.</p>' : `
+                    <div class="space-y-3">${app.downloads.map(d => `
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-base-700/50 border border-bdr hover:border-accent/30 transition-colors group">
+                            <div class="flex items-center gap-4 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors"><i class="fa-solid fa-file-arrow-down text-accent"></i></div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-txt truncate">${esc(d.label)}</p>
+                                    <p class="text-xs text-txt-dim">${esc(d.fileSize)}</p>
+                                </div>
+                            </div>
+                            <a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-dark text-white text-sm font-semibold transition-colors btn-press flex-shrink-0"><i class="fa-solid fa-download text-xs"></i> Download</a>
+                        </div>`).join('')}</div>`}
+                </div>
+            </div>
+        </main>`;
+    },
+
+    /* ==================== USER LOGIN (public) ==================== */
+    login() {
+        if (Auth.isLoggedIn()) { Router.navigate('/'); return ''; }
+        return `
+        <main class="page-enter flex-1 flex items-center justify-center px-4 py-16">
+            <div class="w-full max-w-md">
+                <div class="text-center mb-8">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center mx-auto mb-4 shadow-lg shadow-accent/20"><i class="fa-solid fa-cube text-white text-xl"></i></div>
+                    <h1 class="font-display font-bold text-2xl text-txt mb-1">Welcome Back</h1>
+                    <p class="text-sm text-txt-muted">Sign in to your AppNest PK account</p>
+                </div>
+                <div class="bg-surface border border-bdr rounded-2xl p-6 sm:p-8">
+                    <button onclick="Auth.googleSim(); Toast.show('Signed in with Google (demo)','success'); Router.navigate('/');" class="w-full flex items-center justify-center gap-3 h-12 rounded-xl border border-bdr bg-base-700/50 hover:bg-base-600 text-sm font-medium text-txt transition-colors btn-press mb-5">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Continue with Google
+                    </button>
+                    <div class="flex items-center gap-3 mb-5"><div class="flex-1 h-px bg-bdr"></div><span class="text-xs text-txt-dim">or sign in with email</span><div class="flex-1 h-px bg-bdr"></div></div>
+                    <form onsubmit="return handleLogin(event)">
+                        <div class="mb-4">
+                            <label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Email / Username</label>
+                            <input type="text" id="login-email" required class="w-full h-11 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="Enter your email or username">
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Password</label>
+                            <input type="password" id="login-pass" required class="w-full h-11 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="Enter your password">
+                        </div>
+                        <button type="submit" class="w-full h-12 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold transition-colors btn-press">Sign In</button>
+                    </form>
+                </div>
+                <p class="text-center text-sm text-txt-muted mt-5">Don't have an account? <a href="#/signup" class="text-accent hover:text-accent-light font-semibold transition-colors">Sign Up</a></p>
+            </div>
+        </main>`;
+    },
+
+    /* ==================== USER SIGNUP (public) ==================== */
+    signup() {
+        if (Auth.isLoggedIn()) { Router.navigate('/'); return ''; }
+        return `
+        <main class="page-enter flex-1 flex items-center justify-center px-4 py-16">
+            <div class="w-full max-w-md">
+                <div class="text-center mb-8">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center mx-auto mb-4 shadow-lg shadow-accent/20"><i class="fa-solid fa-user-plus text-white text-xl"></i></div>
+                    <h1 class="font-display font-bold text-2xl text-txt mb-1">Create Account</h1>
+                    <p class="text-sm text-txt-muted">Join AppNest PK today</p>
+                </div>
+                <div class="bg-surface border border-bdr rounded-2xl p-6 sm:p-8">
+                    <button onclick="Auth.googleSim(); Toast.show('Account created with Google (demo)','success'); Router.navigate('/');" class="w-full flex items-center justify-center gap-3 h-12 rounded-xl border border-bdr bg-base-700/50 hover:bg-base-600 text-sm font-medium text-txt transition-colors btn-press mb-5">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Continue with Google
+                    </button>
+                    <div class="flex items-center gap-3 mb-5"><div class="flex-1 h-px bg-bdr"></div><span class="text-xs text-txt-dim">or sign up with email</span><div class="flex-1 h-px bg-bdr"></div></div>
+                    <form onsubmit="return handleSignup(event)">
+                        <div class="mb-4">
+                            <label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Full Name</label>
+                            <input type="text" id="signup-name" required class="w-full h-11 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="Enter your name">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Email Address</label>
+                            <input type="email" id="signup-email" required class="w-full h-11 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="you@example.com">
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Password</label>
+                            <input type="password" id="signup-pass" required minlength="6" class="w-full h-11 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="Minimum 6 characters">
+                        </div>
+                        <button type="submit" class="w-full h-12 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold transition-colors btn-press">Create Account</button>
+                    </form>
+                </div>
+                <p class="text-center text-sm text-txt-muted mt-5">Already have an account? <a href="#/login" class="text-accent hover:text-accent-light font-semibold transition-colors">Sign In</a></p>
+            </div>
+        </main>`;
+    },
+
+    /* ==================== SECRET ADMIN LOGIN (/admin/login) ==================== */
+    adminLogin() {
+        /* If already logged in as admin, redirect to dashboard */
+        if (Auth.isAdmin()) { Router.navigate('/admin'); return ''; }
+        return `
+        <main class="page-enter flex-1 flex items-center justify-center px-4 py-16">
+            <div class="w-full max-w-md">
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-accent via-accent-dark to-gold-dark flex items-center justify-center mx-auto mb-5 shadow-lg shadow-accent/25 shield-pulse">
+                        <i class="fa-solid fa-shield-halved text-white text-2xl"></i>
+                    </div>
+                    <h1 class="font-display font-bold text-2xl text-txt mb-1">Admin Access</h1>
+                    <p class="text-sm text-txt-muted">This is a restricted area. Authorized personnel only.</p>
+                </div>
+                <div class="bg-surface border border-accent/20 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-accent/5">
+                    <form onsubmit="return handleAdminLogin(event)">
+                        <div class="mb-4">
+                            <label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Admin Username</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-user-shield absolute left-3.5 top-1/2 -translate-y-1/2 text-txt-dim text-sm"></i>
+                                <input type="text" id="admin-login-user" required autocomplete="off" class="w-full h-11 pl-10 pr-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="Enter admin username">
+                            </div>
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Admin Password</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-txt-dim text-sm"></i>
+                                <input type="password" id="admin-login-pass" required autocomplete="off" class="w-full h-11 pl-10 pr-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="Enter admin password">
+                            </div>
+                        </div>
+                        <div id="admin-login-error" class="hidden mb-4 p-3 rounded-xl bg-danger/10 border border-danger/30 text-red-300 text-sm"></div>
+                        <button type="submit" class="w-full h-12 rounded-xl bg-gradient-to-r from-accent to-accent-dark hover:from-accent-dark hover:to-accent text-white font-semibold transition-all btn-press shadow-lg shadow-accent/20">
+                            <i class="fa-solid fa-right-to-bracket mr-2"></i>Access Admin Panel
+                        </button>
+                    </form>
+                    <div class="mt-5 pt-5 border-t border-bdr text-center">
+                        <a href="#/" class="text-xs text-txt-dim hover:text-txt-muted transition-colors"><i class="fa-solid fa-arrow-left mr-1"></i>Back to Homepage</a>
+                    </div>
+                </div>
+            </div>
+        </main>`;
+    },
+
+    /* ==================== ADMIN DASHBOARD ==================== */
+    admin() {
+        if (!Auth.isAdmin()) {
+            Toast.show('Access denied. Admin credentials required.', 'error');
+            Router.navigate('/admin/login');
+            return '';
+        }
+        const apps = Store.getApps();
+        const totalDl = apps.reduce((s, a) => s + a.downloads.length, 0);
+
+        return `
+        <main class="page-enter flex-1">
+            <div class="flex min-h-[calc(100vh-4rem)]">
+                <!-- Desktop sidebar -->
+                <aside class="hidden md:flex flex-col w-60 bg-surface border-r border-bdr flex-shrink-0">
+                    <div class="p-5 border-b border-bdr">
+                        <p class="text-xs font-bold text-txt-dim uppercase tracking-wider">Admin Panel</p>
+                        <p class="text-[11px] text-accent mt-1"><i class="fa-solid fa-circle text-[6px] mr-1"></i>rahmanzeb</p>
+                    </div>
+                    <nav class="flex-1 py-3">
+                        <button onclick="showAdminTab('overview')" data-tab="overview" class="admin-tab sidebar-active w-full text-left px-5 py-3 text-sm font-medium text-txt-muted hover:text-txt hover:bg-surface-light transition-colors"><i class="fa-solid fa-chart-pie w-5 mr-2.5"></i>Overview</button>
+                        <button onclick="showAdminTab('addnew')" data-tab="addnew" class="admin-tab w-full text-left px-5 py-3 text-sm font-medium text-txt-muted hover:text-txt hover:bg-surface-light transition-colors"><i class="fa-solid fa-cloud-arrow-up w-5 mr-2.5"></i>Upload App / Game</button>
+                        <button onclick="showAdminTab('manage')" data-tab="manage" class="admin-tab w-full text-left px-5 py-3 text-sm font-medium text-txt-muted hover:text-txt hover:bg-surface-light transition-colors"><i class="fa-solid fa-table-list w-5 mr-2.5"></i>Manage All</button>
+                    </nav>
+                    <div class="p-4 border-t border-bdr">
+                        <button onclick="Auth.logout(); Router.navigate('/'); Toast.show('Logged out','success');" class="w-full flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm text-red-400 hover:bg-red-500/10 transition-colors"><i class="fa-solid fa-right-from-bracket"></i>Logout</button>
+                    </div>
+                </aside>
+
+                <!-- Mobile bottom tab bar -->
+                <div class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-bdr flex nav-blur">
+                    <button onclick="showAdminTab('overview')" data-tab="overview" class="admin-tab-m flex-1 flex flex-col items-center py-3 text-accent"><i class="fa-solid fa-chart-pie text-lg mb-1"></i><span class="text-[10px] font-semibold">Overview</span></button>
+                    <button onclick="showAdminTab('addnew')" data-tab="addnew" class="admin-tab-m flex-1 flex flex-col items-center py-3 text-txt-dim"><i class="fa-solid fa-cloud-arrow-up text-lg mb-1"></i><span class="text-[10px] font-semibold">Upload</span></button>
+                    <button onclick="showAdminTab('manage')" data-tab="manage" class="admin-tab-m flex-1 flex flex-col items-center py-3 text-txt-dim"><i class="fa-solid fa-table-list text-lg mb-1"></i><span class="text-[10px] font-semibold">Manage</span></button>
+                </div>
+
+                <!-- Main content area -->
+                <div class="flex-1 overflow-y-auto pb-24 md:pb-8">
+
+                    <!-- ===== OVERVIEW TAB ===== -->
+                    <div id="tab-overview" class="admin-content p-6 sm:p-8">
+                        <h2 class="font-display font-bold text-2xl text-txt mb-6">Dashboard Overview</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                            <div class="bg-surface border border-bdr rounded-2xl p-5">
+                                <div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center mb-3"><i class="fa-solid fa-cube text-accent"></i></div>
+                                <p class="font-display font-bold text-2xl text-txt">${apps.length}</p>
+                                <p class="text-xs text-txt-dim mt-1">Total Apps & Games</p>
+                            </div>
+                            <div class="bg-surface border border-bdr rounded-2xl p-5">
+                                <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center mb-3"><i class="fa-solid fa-gamepad text-purple-400"></i></div>
+                                <p class="font-display font-bold text-2xl text-txt">${apps.filter(a => a.category === 'game').length}</p>
+                                <p class="text-xs text-txt-dim mt-1">Games</p>
+                            </div>
+                            <div class="bg-surface border border-bdr rounded-2xl p-5">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center mb-3"><i class="fa-solid fa-download text-cyan-400"></i></div>
+                                <p class="font-display font-bold text-2xl text-txt">${totalDl}</p>
+                                <p class="text-xs text-txt-dim mt-1">Download Links</p>
+                            </div>
+                        </div>
+                        ${apps.length ? `
+                        <h3 class="font-display font-semibold text-lg text-txt mb-4">Recent Uploads</h3>
+                        <div class="space-y-2">
+                            ${[...apps].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5).map(a => `
+                            <a href="#/app/${a.id}" class="flex items-center gap-3 p-3 rounded-xl bg-base-700/30 border border-bdr hover:border-accent/30 transition-colors">
+                                <img src="${esc(a.iconUrl || 'https://picsum.photos/seed/' + a.id + '/80/80.jpg')}" class="w-10 h-10 rounded-xl object-cover" onerror="this.src='https://picsum.photos/seed/${a.id}/80/80.jpg'">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-semibold text-txt truncate">${esc(a.name)}</p>
+                                    <p class="text-xs text-txt-dim">${formatDate(a.createdAt)} &middot; ${a.downloads.length} downloads</p>
+                                </div>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${a.category === 'game' ? 'bg-purple-500/15 text-purple-400' : 'bg-cyan-500/15 text-cyan-400'}">${a.category}</span>
+                            </a>`).join('')}
+                        </div>` : Comp.emptyState('fa-inbox', 'No uploads yet', 'Start by uploading your first app or game from the "Upload App / Game" tab.')}
+                    </div>
+
+                    <!-- ===== UPLOAD APP / GAME TAB ===== -->
+                    <div id="tab-addnew" class="admin-content hidden p-6 sm:p-8">
+                        <div class="mb-6">
+                            <h2 class="font-display font-bold text-2xl text-txt mb-1">Upload App / Game</h2>
+                            <p class="text-sm text-txt-muted">Fill in the details below to add a new app or game to the platform.</p>
+                        </div>
+                        <form onsubmit="return handleAddApp(event)" class="max-w-2xl space-y-6">
+
+                            <!-- 1. Title / Name -->
+                            <div>
+                                <label class="flex items-center gap-2 text-xs font-bold text-txt-muted mb-2 uppercase tracking-wide">
+                                    <span class="w-5 h-5 rounded-md bg-accent/15 text-accent text-[10px] flex items-center justify-center font-black">1</span>
+                                    Title / Name of App or Game <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" id="add-name" required class="w-full h-12 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="e.g. Subway Surfers, WhatsApp, Instagram">
+                            </div>
+
+                            <!-- 2. Category -->
+                            <div>
+                                <label class="flex items-center gap-2 text-xs font-bold text-txt-muted mb-2 uppercase tracking-wide">
+                                    <span class="w-5 h-5 rounded-md bg-accent/15 text-accent text-[10px] flex items-center justify-center font-black">2</span>
+                                    Category <span class="text-danger">*</span>
+                                </label>
+                                <select id="add-cat" required class="w-full h-12 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors appearance-none cursor-pointer">
+                                    <option value="" disabled selected>Select category...</option>
+                                    <option value="app">App</option>
+                                    <option value="game">Game</option>
+                                </select>
+                            </div>
+
+                            <!-- 3. Description -->
+                            <div>
+                                <label class="flex items-center gap-2 text-xs font-bold text-txt-muted mb-2 uppercase tracking-wide">
+                                    <span class="w-5 h-5 rounded-md bg-accent/15 text-accent text-[10px] flex items-center justify-center font-black">3</span>
+                                    Description <span class="text-danger">*</span>
+                                </label>
+                                <textarea id="add-desc" required rows="5" class="w-full px-4 py-3 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors resize-none leading-relaxed" placeholder="Write a detailed description of the app or game. What does it do? What makes it special?"></textarea>
+                            </div>
+
+                            <!-- 4. App Icon -->
+                            <div>
+                                <label class="flex items-center gap-2 text-xs font-bold text-txt-muted mb-2 uppercase tracking-wide">
+                                    <span class="w-5 h-5 rounded-md bg-accent/15 text-accent text-[10px] flex items-center justify-center font-black">4</span>
+                                    App Icon
+                                </label>
+                                <input type="url" id="add-icon" class="w-full h-12 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="Paste the icon image URL (e.g. https://example.com/icon.png)">
+                                <p class="text-[11px] text-txt-dim mt-1.5"><i class="fa-solid fa-circle-info mr-1"></i>Leave blank to use an auto-generated placeholder icon.</p>
+                            </div>
+
+                            <!-- 5. Screenshots (Dynamic URL rows) -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="flex items-center gap-2 text-xs font-bold text-txt-muted uppercase tracking-wide">
+                                        <span class="w-5 h-5 rounded-md bg-accent/15 text-accent text-[10px] flex items-center justify-center font-black">5</span>
+                                        Screenshots
+                                    </label>
+                                    <button type="button" onclick="addScreenshotRow()" class="text-xs font-semibold text-accent hover:text-accent-light transition-colors btn-press"><i class="fa-solid fa-plus mr-1"></i>Add Screenshot URL</button>
+                                </div>
+                                <div id="screenshot-rows" class="space-y-2.5">
+                                    <!-- Dynamic rows inserted here -->
+                                </div>
+                                <p class="text-[11px] text-txt-dim mt-1.5"><i class="fa-solid fa-circle-info mr-1"></i>Add screenshot image URLs. Users will see these on the app detail page.</p>
+                            </div>
+
+                            <!-- Developer + Featured (side by side) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                <div>
+                                    <label class="block text-xs font-bold text-txt-muted mb-2 uppercase tracking-wide">Developer Name</label>
+                                    <input type="text" id="add-dev" class="w-full h-12 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="e.g. SYBO Games">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-txt-muted mb-2 uppercase tracking-wide">Mark as Featured</label>
+                                    <select id="add-featured" class="w-full h-12 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors appearance-none cursor-pointer">
+                                        <option value="false">No</option>
+                                        <option value="true">Yes — Show in Featured</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- 6. Download Source Options (Dynamic rows) -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="flex items-center gap-2 text-xs font-bold text-txt-muted uppercase tracking-wide">
+                                        <span class="w-5 h-5 rounded-md bg-accent/15 text-accent text-[10px] flex items-center justify-center font-black">6</span>
+                                        Download Source Options
+                                    </label>
+                                    <button type="button" onclick="addDownloadRow()" class="text-xs font-semibold text-accent hover:text-accent-light transition-colors btn-press"><i class="fa-solid fa-plus mr-1"></i>Add Download Link</button>
+                                </div>
+                                <div id="download-rows" class="space-y-3">
+                                    <!-- Dynamic rows inserted here -->
+                                </div>
+                                <p class="text-[11px] text-txt-dim mt-1.5"><i class="fa-solid fa-circle-info mr-1"></i>Add each download variant as a separate row (e.g. "Premium Mod APK", "High Graphics / 1.2 GB", "Split APK + OBB").</p>
+                            </div>
+
+                            <!-- Submit -->
+                            <div class="pt-2">
+                                <button type="submit" class="h-13 px-10 rounded-xl bg-gradient-to-r from-accent to-accent-dark hover:from-accent-dark hover:to-accent text-white font-semibold transition-all btn-press shadow-lg shadow-accent/20 text-base py-3.5">
+                                    <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Upload App / Game
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- ===== MANAGE ALL TAB ===== -->
+                    <div id="tab-manage" class="admin-content hidden p-6 sm:p-8">
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="font-display font-bold text-2xl text-txt">Manage All Apps & Games</h2>
+                            <span class="text-sm text-txt-dim">${apps.length} total</span>
+                        </div>
+                        ${apps.length === 0 ? Comp.emptyState('fa-folder-open', 'Nothing here yet', 'Upload your first app or game to see it listed here.') : `
+                        <div class="space-y-3">
+                            ${apps.map(a => `
+                            <div class="flex items-center gap-4 p-4 rounded-xl bg-base-700/30 border border-bdr hover:border-accent/20 transition-colors">
+                                <img src="${esc(a.iconUrl || 'https://picsum.photos/seed/' + a.id + '/80/80.jpg')}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0" onerror="this.src='https://picsum.photos/seed/${a.id}/80/80.jpg'">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-semibold text-txt truncate">${esc(a.name)}</p>
+                                    <p class="text-xs text-txt-dim">${esc(a.developer || 'Unknown')} &middot; ${a.category} &middot; ${a.downloads.length} download${a.downloads.length !== 1 ? 's' : ''}</p>
+                                </div>
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <button onclick="openEditModal('${a.id}')" class="h-9 px-3 rounded-lg bg-accent/10 text-accent text-xs font-semibold hover:bg-accent/20 transition-colors btn-press"><i class="fa-solid fa-pen-to-square mr-1"></i>Edit</button>
+                                    <button onclick="confirmDelete('${a.id}','${esc(a.name)}')" class="h-9 px-3 rounded-lg bg-danger/10 text-danger text-xs font-semibold hover:bg-danger/20 transition-colors btn-press"><i class="fa-solid fa-trash mr-1"></i>Delete</button>
+                                </div>
+                            </div>`).join('')}
+                        </div>`}
+                    </div>
+
+                </div>
+            </div>
+        </main>`;
+    },
+
+    /* ==================== SEARCH ==================== */
+    search(query) {
+        const apps = Store.getApps();
+        const q = query.toLowerCase().trim();
+        const results = q ? apps.filter(a => a.name.toLowerCase().includes(q) || (a.description || '').toLowerCase().includes(q) || (a.developer || '').toLowerCase().includes(q)) : [];
+        return `
+        <main class="page-enter flex-1">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+                <div class="mb-8">
+                    <p class="text-sm text-txt-muted mb-1">Search results for:</p>
+                    <h1 class="font-display font-bold text-2xl text-txt">"${esc(query)}"</h1>
+                </div>
+                ${results.length === 0
+                    ? Comp.emptyState('fa-magnifying-glass', 'No results found', 'Try different keywords or browse the homepage.')
+                    : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">${results.map((a, i) => Comp.appCard(a, i * 60)).join('')}</div>`}
+            </div>
+        </main>`;
+    },
+
+    /* ==================== CONTACT ==================== */
+    contact() {
+        return `
+        <main class="page-enter flex-1">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+                <div class="text-center mb-10">
+                    <div class="w-14 h-14 rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-headset text-accent text-xl"></i></div>
+                    <h1 class="font-display font-bold text-3xl text-txt mb-2">Contact Us</h1>
+                    <p class="text-txt-muted">Have questions or feedback? We'd love to hear from you.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10">
+                    <a href="mailto:rehmanopreday@gmail.com" class="flex items-start gap-4 p-6 bg-surface border border-bdr rounded-2xl hover:border-accent/30 transition-colors group">
+                        <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors"><i class="fa-solid fa-envelope text-accent text-lg"></i></div>
+                        <div><p class="text-xs font-semibold text-txt-dim uppercase tracking-wide mb-1">Email</p><p class="text-sm font-medium text-accent break-all">rehmanopreday@gmail.com</p></div>
+                    </a>
+                    <a href="tel:03088039681" class="flex items-start gap-4 p-6 bg-surface border border-bdr rounded-2xl hover:border-accent/30 transition-colors group">
+                        <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center flex-shrink-0 group-hover:bg-accent/20 transition-colors"><i class="fa-solid fa-phone text-accent text-lg"></i></div>
+                        <div><p class="text-xs font-semibold text-txt-dim uppercase tracking-wide mb-1">Phone</p><p class="text-sm font-medium text-accent">03088039681</p></div>
+                    </a>
+                </div>
+                <div class="bg-surface border border-bdr rounded-2xl p-6 sm:p-8">
+                    <h2 class="font-display font-semibold text-lg text-txt mb-5">Send us a Message</h2>
+                    <form onsubmit="event.preventDefault(); Toast.show('Message sent successfully! We will get back to you soon.','success'); this.reset();">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+                            <div><label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Your Name</label><input type="text" required class="w-full h-11 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="John Doe"></div>
+                            <div><label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Your Email</label><input type="email" required class="w-full h-11 px-4 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors" placeholder="you@example.com"></div>
+                        </div>
+                        <div class="mb-6"><label class="block text-xs font-semibold text-txt-muted mb-1.5 uppercase tracking-wide">Message</label><textarea required rows="5" class="w-full px-4 py-3 rounded-xl bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors resize-none" placeholder="Write your message here..."></textarea></div>
+                        <button type="submit" class="h-12 px-8 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold transition-colors btn-press"><i class="fa-solid fa-paper-plane mr-2"></i>Send Message</button>
+                    </form>
+                </div>
+            </div>
+        </main>`;
+    },
+
+    /* ==================== 404 ==================== */
+    notFound() {
+        return `
+        <main class="page-enter flex-1 flex items-center justify-center px-4">
+            <div class="text-center">
+                <p class="font-display font-black text-8xl text-accent/20 mb-4">404</p>
+                <h1 class="font-display font-bold text-2xl text-txt mb-2">Page Not Found</h1>
+                <p class="text-sm text-txt-muted mb-6">The page you're looking for doesn't exist.</p>
+                <a href="#/" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent hover:bg-accent-dark text-white text-sm font-semibold transition-colors btn-press"><i class="fa-solid fa-house"></i>Go Home</a>
+            </div>
+        </main>`;
+    }
+};
+
+/* ============================================================
+   FORM HANDLERS
+   ============================================================ */
+
+/* Regular user login */
+function handleLogin(e) {
+    e.preventDefault();
+    const email = $('#login-email').value.trim();
+    const pass = $('#login-pass').value;
+    const result = Auth.login(email, pass);
+    if (result.ok) {
+        Toast.show(`Welcome back, ${result.user.name}!`, 'success');
+        Router.navigate(result.user.role === 'admin' ? '/admin' : '/');
+    } else {
+        Toast.show(result.msg, 'error');
+    }
+    return false;
+}
+
+/* Secret admin login — ONLY accepts rahmanzeb / @1234 */
+function handleAdminLogin(e) {
+    e.preventDefault();
+    const email = $('#admin-login-user').value.trim();
+    const pass = $('#admin-login-pass').value;
+    const result = Auth.adminLogin(email, pass);
+    if (result.ok) {
+        Toast.show('Admin access granted. Welcome!', 'success');
+        Router.navigate('/admin');
+    } else {
+        const errEl = $('#admin-login-error');
+        errEl.textContent = result.msg;
+        errEl.classList.remove('hidden');
+        /* Shake animation */
+        errEl.style.animation = 'none';
+        errEl.offsetHeight; // reflow
+        errEl.style.animation = 'pageIn 0.3s ease-out';
+    }
+    return false;
+}
+
+/* User signup */
+function handleSignup(e) {
+    e.preventDefault();
+    const name = $('#signup-name').value.trim();
+    const email = $('#signup-email').value.trim();
+    const pass = $('#signup-pass').value;
+    const result = Auth.signup(name, email, pass);
+    if (result.ok) {
+        Toast.show(`Account created! Welcome, ${result.user.name}!`, 'success');
+        Router.navigate('/');
+    } else {
+        Toast.show(result.msg, 'error');
+    }
+    return false;
+}
+
+/* ============================================================
+   DYNAMIC FORM ROW BUILDERS
+   ============================================================ */
+
+/* Add a screenshot URL row */
+function addScreenshotRow(url = '') {
+    const container = $('#screenshot-rows');
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'ss-row flex items-center gap-2 row-enter';
+    row.innerHTML = `
+        <i class="fa-solid fa-image text-txt-dim text-xs flex-shrink-0 w-4 text-center"></i>
+        <input type="url" placeholder="Paste screenshot image URL here..." value="${esc(url)}" class="ss-url flex-1 h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors">
+        <button type="button" onclick="this.closest('.ss-row').remove()" class="h-10 w-10 rounded-lg bg-danger/10 text-danger hover:bg-danger/20 transition-colors flex-shrink-0 flex items-center justify-center btn-press"><i class="fa-solid fa-xmark text-sm"></i></button>`;
+    container.appendChild(row);
+}
+
+/* Add a download source option row */
+function addDownloadRow(label = '', size = '', url = '') {
+    const container = $('#download-rows');
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'dl-row row-enter p-4 rounded-xl bg-base-700/40 border border-bdr space-y-3';
+    row.innerHTML = `
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-accent uppercase tracking-wide"><i class="fa-solid fa-link mr-1.5"></i>Download Source</span>
+            <button type="button" onclick="this.closest('.dl-row').remove()" class="h-7 px-2.5 rounded-md bg-danger/10 text-danger hover:bg-danger/20 transition-colors text-xs font-semibold btn-press"><i class="fa-solid fa-trash-can mr-1"></i>Remove</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+                <label class="block text-[11px] font-semibold text-txt-dim mb-1 uppercase">Label</label>
+                <input type="text" placeholder='e.g. Premium Mod APK' value="${esc(label)}" class="dl-label w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-txt-dim mb-1 uppercase">File Size</label>
+                <input type="text" placeholder='e.g. 1.2 GB' value="${esc(size)}" class="dl-size w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors">
+            </div>
+        </div>
+        <div>
+            <label class="block text-[11px] font-semibold text-txt-dim mb-1 uppercase">Download Link</label>
+            <input type="url" placeholder="Paste the actual download URL here..." value="${esc(url)}" class="dl-url w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors">
+        </div>`;
+    container.appendChild(row);
+}
+
+/* ============================================================
+   ADD APP / GAME SUBMISSION
+   ============================================================ */
+function handleAddApp(e) {
+    e.preventDefault();
+    const name = $('#add-name').value.trim();
+    const cat = $('#add-cat').value;
+    const desc = $('#add-desc').value.trim();
+    const iconUrl = $('#add-icon').value.trim();
+    const dev = $('#add-dev').value.trim();
+    const featured = $('#add-featured').value === 'true';
+
+    if (!name || !cat || !desc) { Toast.show('Title, Category, and Description are required.', 'error'); return false; }
+
+    /* Collect screenshot URLs from dynamic rows */
+    const screenshots = [];
+    $$('.ss-row .ss-url').forEach(input => {
+        const v = input.value.trim();
+        if (v) screenshots.push(v);
+    });
+
+    /* Collect download options from dynamic rows */
+    const downloads = [];
+    $$('.dl-row').forEach(row => {
+        const label = row.querySelector('.dl-label').value.trim();
+        const size = row.querySelector('.dl-size').value.trim();
+        const url = row.querySelector('.dl-url').value.trim();
+        if (label && url) downloads.push({ id: uid(), label, fileSize: size || 'Unknown size', url });
+    });
+
+    if (downloads.length === 0) { Toast.show('Add at least one download option with a label and link.', 'warning'); return false; }
+
+    const apps = Store.getApps();
+    const newApp = {
+        id: uid(), name, developer: dev || 'Unknown Developer', category: cat, description: desc,
+        iconUrl, screenshots, featured, downloads,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    };
+    apps.push(newApp);
+    Store.saveApps(apps);
+
+    Toast.show(`"${name}" uploaded successfully!`, 'success');
+    e.target.reset();
+    /* Clear dynamic rows */
+    $$('.ss-row').forEach(r => r.remove());
+    $$('.dl-row').forEach(r => r.remove());
+    /* Add one fresh download row */
+    addDownloadRow();
+    /* Switch to manage tab */
+    showAdminTab('manage');
+    return false;
+}
+
+/* ============================================================
+   ADMIN TAB SWITCHING
+   ============================================================ */
+function showAdminTab(tab) {
+    $$('.admin-content').forEach(el => el.classList.add('hidden'));
+    $$('.admin-tab').forEach(el => el.classList.remove('sidebar-active'));
+    $$('.admin-tab-m').forEach(el => { el.classList.remove('text-accent'); el.classList.add('text-txt-dim'); });
+
+    const content = $(`#tab-${tab}`);
+    if (content) content.classList.remove('hidden');
+
+    const sideBtn = document.querySelector(`.admin-tab[data-tab="${tab}"]`);
+    if (sideBtn) sideBtn.classList.add('sidebar-active');
+
+    const mobBtn = document.querySelector(`.admin-tab-m[data-tab="${tab}"]`);
+    if (mobBtn) { mobBtn.classList.remove('text-txt-dim'); mobBtn.classList.add('text-accent'); }
+
+    /* Initialize default rows when switching to upload tab */
+    if (tab === 'addnew') {
+        if ($$('.dl-row').length === 0) addDownloadRow();
+        if ($$('.ss-row').length === 0) { /* Start with no screenshot rows — user adds them */ }
+    }
+}
+
+/* ============================================================
+   HOMEPAGE CATEGORY FILTER
+   ============================================================ */
+function applyFilter(cat) {
+    $$('.cat-btn').forEach(btn => {
+        const isActive = btn.dataset.cat === cat;
+        btn.className = `cat-btn px-5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${isActive ? 'bg-accent text-white' : 'bg-surface border border-bdr text-txt-muted hover:text-txt'}`;
+    });
+    const apps = Store.getApps();
+    const filtered = cat === 'all' ? apps : apps.filter(a => a.category === cat);
+    const grid = $('#apps-grid');
+    if (!grid) return;
+    grid.innerHTML = filtered.length === 0
+        ? Comp.emptyState('fa-filter', 'No results', `No ${cat === 'all' ? '' : cat + 's '}found.`)
+        : filtered.map((a, i) => Comp.appCard(a, i * 60)).join('');
+    const fGrid = $('#featured-grid');
+    if (fGrid) {
+        const fFiltered = filtered.filter(a => a.featured);
+        const fSection = fGrid.closest('div.mb-12');
+        if (fSection) {
+            if (fFiltered.length) { fSection.style.display = ''; fGrid.innerHTML = fFiltered.map((a, i) => Comp.appCard(a, i * 80)).join(''); }
+            else { fSection.style.display = 'none'; }
+        }
+    }
+}
+
+/* ============================================================
+   EDIT APP MODAL
+   ============================================================ */
+function openEditModal(id) {
+    const app = Store.getApp(id);
+    if (!app) return;
+
+    let ssHtml = '';
+    (app.screenshots || []).forEach(s => {
+        ssHtml += `<div class="ss-row flex items-center gap-2 row-enter">
+            <i class="fa-solid fa-image text-txt-dim text-xs flex-shrink-0 w-4 text-center"></i>
+            <input type="url" placeholder="Screenshot URL" value="${esc(s)}" class="ss-url flex-1 h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt placeholder:text-txt-dim focus:outline-none focus:border-accent/50 transition-colors">
+            <button type="button" onclick="this.closest('.ss-row').remove()" class="h-10 w-10 rounded-lg bg-danger/10 text-danger hover:bg-danger/20 transition-colors flex-shrink-0 flex items-center justify-center btn-press"><i class="fa-solid fa-xmark text-sm"></i></button>
+        </div>`;
+    });
+
+    let dlHtml = '';
+    (app.downloads || []).forEach(d => {
+        dlHtml += `<div class="dl-row row-enter p-4 rounded-xl bg-base-700/40 border border-bdr space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-accent uppercase tracking-wide"><i class="fa-solid fa-link mr-1.5"></i>Download Source</span>
+                <button type="button" onclick="this.closest('.dl-row').remove()" class="h-7 px-2.5 rounded-md bg-danger/10 text-danger hover:bg-danger/20 transition-colors text-xs font-semibold btn-press"><i class="fa-solid fa-trash-can mr-1"></i>Remove</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-[11px] font-semibold text-txt-dim mb-1 uppercase">Label</label><input type="text" value="${esc(d.label)}" class="dl-label w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors"></div>
+                <div><label class="block text-[11px] font-semibold text-txt-dim mb-1 uppercase">File Size</label><input type="text" value="${esc(d.fileSize)}" class="dl-size w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors"></div>
+            </div>
+            <div><label class="block text-[11px] font-semibold text-txt-dim mb-1 uppercase">Download Link</label><input type="url" value="${esc(d.url)}" class="dl-url w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors"></div>
+        </div>`;
+    });
+
+    Modal.open(`
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="font-display font-bold text-xl text-txt">Edit: ${esc(app.name)}</h2>
+            <button onclick="Modal.close()" class="w-8 h-8 rounded-lg hover:bg-surface-light flex items-center justify-center text-txt-dim hover:text-txt transition-colors"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="return handleEditApp(event, '${id}')">
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold text-txt-muted mb-1 uppercase">Name *</label><input type="text" id="edit-name" required value="${esc(app.name)}" class="w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors"></div>
+                    <div><label class="block text-xs font-semibold text-txt-muted mb-1 uppercase">Developer</label><input type="text" id="edit-dev" value="${esc(app.developer || '')}" class="w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold text-txt-muted mb-1 uppercase">Category</label><select id="edit-cat" class="w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors"><option value="app" ${app.category === 'app' ? 'selected' : ''}>App</option><option value="game" ${app.category === 'game' ? 'selected' : ''}>Game</option></select></div>
+                    <div><label class="block text-xs font-semibold text-txt-muted mb-1 uppercase">Featured</label><select id="edit-featured" class="w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors"><option value="false" ${!app.featured ? 'selected' : ''}>No</option><option value="true" ${app.featured ? 'selected' : ''}>Yes</option></select></div>
+                </div>
+                <div><label class="block text-xs font-semibold text-txt-muted mb-1 uppercase">Description *</label><textarea id="edit-desc" required rows="3" class="w-full px-3 py-2 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors resize-none">${esc(app.description || '')}</textarea></div>
+                <div><label class="block text-xs font-semibold text-txt-muted mb-1 uppercase">Icon URL</label><input type="url" id="edit-icon" value="${esc(app.iconUrl || '')}" class="w-full h-10 px-3 rounded-lg bg-base-700 border border-bdr text-sm text-txt focus:outline-none focus:border-accent/50 transition-colors"></div>
+                <div>
+                    <div class="flex items-center justify-between mb-2"><label class="text-xs font-semibold text-txt-muted uppercase">Screenshots</label><button type="button" onclick="addScreenshotRow()" class="text-xs font-semibold text-accent hover:text-accent-light transition-colors"><i class="fa-solid fa-plus mr-1"></i>Add</button></div>
+                    <div id="screenshot-rows" class="space-y-2.5">${ssHtml}</div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-2"><label class="text-xs font-semibold text-txt-muted uppercase">Download Options</label><button type="button" onclick="addDownloadRow()" class="text-xs font-semibold text-accent hover:text-accent-light transition-colors"><i class="fa-solid fa-plus mr-1"></i>Add</button></div>
+                    <div id="download-rows" class="space-y-3">${dlHtml}</div>
+                </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button type="button" onclick="Modal.close()" class="flex-1 h-11 rounded-xl border border-bdr text-sm font-medium text-txt-muted hover:text-txt hover:bg-surface-light transition-colors">Cancel</button>
+                <button type="submit" class="flex-1 h-11 rounded-xl bg-accent hover:bg-accent-dark text-white text-sm font-semibold transition-colors btn-press">Save Changes</button>
+            </div>
+        </form>
+    `);
+}
+
+function handleEditApp(e, id) {
+    e.preventDefault();
+    const apps = Store.getApps();
+    const idx = apps.findIndex(a => a.id === id);
+    if (idx === -1) { Toast.show('App not found.', 'error'); return false; }
+
+    const name = $('#edit-name').value.trim();
+    const dev = $('#edit-dev').value.trim();
+    const cat = $('#edit-cat').value;
+    const featured = $('#edit-featured').value === 'true';
+    const desc = $('#edit-desc').value.trim();
+    const iconUrl = $('#edit-icon').value.trim();
+
+    const screenshots = [];
+    $$('.ss-row .ss-url').forEach(input => { const v = input.value.trim(); if (v) screenshots.push(v); });
+
+    const downloads = [];
+    $$('.dl-row').forEach(row => {
+        const label = row.querySelector('.dl-label').value.trim();
+        const size = row.querySelector('.dl-size').value.trim();
+        const url = row.querySelector('.dl-url').value.trim();
+        if (label && url) downloads.push({ id: uid(), label, fileSize: size || 'Unknown size', url });
+    });
+
+    apps[idx] = { ...apps[idx], name, developer: dev || 'Unknown Developer', category: cat, description: desc, iconUrl, screenshots, featured, downloads, updatedAt: new Date().toISOString() };
+    Store.saveApps(apps);
+
+    Modal.close();
+    Toast.show(`"${name}" updated successfully!`, 'success');
+    App.render();
+    return false;
+}
+
+/* ============================================================
+   DELETE CONFIRMATION
+   ============================================================ */
+function confirmDelete(id, name) {
+    Modal.open(`
+        <div class="text-center py-4">
+            <div class="w-16 h-16 rounded-2xl bg-danger/10 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-trash text-danger text-2xl"></i></div>
+            <h2 class="font-display font-bold text-xl text-txt mb-2">Delete "${esc(name)}"?</h2>
+            <p class="text-sm text-txt-muted mb-6">This action cannot be undone. The app and all its download options will be permanently removed.</p>
+            <div class="flex gap-3">
+                <button onclick="Modal.close()" class="flex-1 h-11 rounded-xl border border-bdr text-sm font-medium text-txt-muted hover:text-txt hover:bg-surface-light transition-colors">Cancel</button>
+                <button onclick="deleteApp('${id}')" class="flex-1 h-11 rounded-xl bg-danger hover:bg-danger-dark text-white text-sm font-semibold transition-colors btn-press">Delete Permanently</button>
+            </div>
+        </div>
+    `);
+}
+
+function deleteApp(id) {
+    let apps = Store.getApps();
+    const app = apps.find(a => a.id === id);
+    apps = apps.filter(a => a.id !== id);
+    Store.saveApps(apps);
+    Modal.close();
+    Toast.show(`"${app ? app.name : 'App'}" deleted.`, 'success');
+    App.render();
+}
+
+/* ============================================================
+   MAIN APP CONTROLLER
+   ============================================================ */
+const App = {
+    render() {
+        const root = $('#app-root');
+        const { handler, params } = Router.resolve();
+        let pageHtml = '';
+        try { pageHtml = handler(params); } catch (err) { console.error(err); pageHtml = Pages.notFound(); }
+        root.innerHTML = Comp.navbar() + pageHtml + Comp.footer();
+        /* Initialize admin tab state if on dashboard */
+        if (window.location.hash === '#/admin') showAdminTab('overview');
+    },
+    init() {
+        Store.seedAdmin();
+        Router.register('/', Pages.home);
+        Router.register('/app/:id', (p) => Pages.appDetail(p.id));
+        Router.register('/login', Pages.login);
+        Router.register('/signup', Pages.signup);
+        Router.register('/admin/login', Pages.adminLogin);   /* SECRET ADMIN ROUTE */
+        Router.register('/admin', Pages.admin);
+        Router.register('/contact', Pages.contact);
+        Router.register('/search', () => {
+            const url = new URLSearchParams(window.location.hash.split('?')[1] || '');
+            return Pages.search(url.get('q') || '');
+        });
+        Router.register('/404', Pages.notFound);
+        Router.init();
+        this.render();
+    }
+};
+
+/* Boot */
+document.addEventListener('DOMContentLoaded', () => App.init());
+</script>
+</body>
+</html>
